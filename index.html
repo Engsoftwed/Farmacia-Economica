@@ -1,21 +1,57 @@
-<!-- Quadro de Analytics Isolado — Farmácia Mais Econômica -->
+<!-- Abas do Painel Administrativo + Relatório Analytics — Farmácia Mais Econômica -->
 <style>
-  .fme-ga-box {
+  .fme-tabs-wrap {
     all: initial;
     display: block;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #0f172a;
+    box-sizing: border-box;
+    max-width: 100%;
+    margin: 16px 0;
+  }
+  .fme-tabs-wrap *, .fme-tabs-wrap *::before, .fme-tabs-wrap *::after {
+    box-sizing: border-box;
+  }
+  .fme-tabs-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 10px;
+  }
+  .fme-tab-btn {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .fme-tab-btn[aria-selected="true"] {
+    background: #059669;
+    border-color: #059669;
+    color: #ffffff;
+  }
+  .fme-tab-panel {
+    display: none;
+  }
+  .fme-tab-panel.is-active {
+    display: block;
+  }
+
+  /* Quadro de Analytics Isolado */
+  .fme-ga-box {
+    display: block;
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 16px;
     padding: 20px;
-    margin: 16px 0;
     box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     color: #0f172a;
-    box-sizing: border-box;
-    max-width: 100%;
-  }
-  .fme-ga-box *, .fme-ga-box *::before, .fme-ga-box *::after {
-    box-sizing: border-box;
   }
   .fme-ga-header {
     display: flex;
@@ -69,9 +105,8 @@
     padding: 8px 14px;
     border-radius: 8px;
     background: #059669;
-    color: #ffffff !important;
+    color: #ffffff;
     text-decoration: none;
-    transition: background 0.2s;
   }
   .fme-ga-btn:hover {
     background: #047857;
@@ -143,70 +178,121 @@
     padding: 3px 8px;
     border-radius: 6px;
   }
+  .fme-admin-placeholder {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 20px;
+    font-size: 14px;
+    color: #475569;
+  }
 </style>
 
-<div class="fme-ga-box">
-  <div class="fme-ga-header">
-    <div>
-      <h2 class="fme-ga-title">
-        <span class="fme-ga-dot"></span>
-        Relatório de Acessos — Google Analytics
-      </h2>
-      <p class="fme-ga-sub">Monitoramento de <strong>farmaciamaiseconomicabdo.com.br</strong></p>
-    </div>
-    <div class="fme-ga-actions">
-      <select class="fme-ga-select" id="fme-ga-periodo">
-        <option value="hoje">Hoje</option>
-        <option value="7d" selected>Últimos 7 dias</option>
-        <option value="30d">Últimos 30 dias</option>
-      </select>
-      <a class="fme-ga-btn" href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer">
-        Abrir GA4
-      </a>
+<div class="fme-tabs-wrap" id="fme-admin-tabs">
+  <div class="fme-tabs-nav" role="tablist" aria-label="Seções do painel administrativo">
+    <button class="fme-tab-btn" type="button" role="tab" aria-selected="false" data-tab="catalogo">
+      Catálogo & Estoque
+    </button>
+    <button class="fme-tab-btn" type="button" role="tab" aria-selected="true" data-tab="analytics">
+      Analytics (GA4)
+    </button>
+  </div>
+
+  <!-- Aba 1: Conteúdo principal do painel -->
+  <div class="fme-tab-panel" id="fme-panel-catalogo" role="tabpanel">
+    <div class="fme-admin-placeholder">
+      Mova o conteúdo atual do seu painel administrativo (produtos, preços, sincronização) para dentro deste contêiner.
     </div>
   </div>
 
-  <div class="fme-ga-grid">
-    <div class="fme-ga-card">
-      <p class="fme-ga-label">Visitantes Únicos</p>
-      <p class="fme-ga-value" id="fme-kpi-visitantes">--</p>
-      <p class="fme-ga-hint">Google Analytics 4</p>
-    </div>
-    <div class="fme-ga-card">
-      <p class="fme-ga-label">Produtos Visualizados</p>
-      <p class="fme-ga-value" id="fme-kpi-visualizacoes">--</p>
-      <p class="fme-ga-hint">Páginas de catálogo</p>
-    </div>
-    <div class="fme-ga-card">
-      <p class="fme-ga-label">Cliques no WhatsApp</p>
-      <p class="fme-ga-value green" id="fme-kpi-whatsapp">--</p>
-      <p class="fme-ga-hint">Intenções de pedido</p>
-    </div>
-    <div class="fme-ga-card">
-      <p class="fme-ga-label">Taxa de Conversão</p>
-      <p class="fme-ga-value" id="fme-kpi-conversao">--%</p>
-      <p class="fme-ga-hint">Visitas → WhatsApp</p>
-    </div>
-  </div>
+  <!-- Aba 2: Relatório Google Analytics -->
+  <div class="fme-tab-panel is-active" id="fme-panel-analytics" role="tabpanel">
+    <div class="fme-ga-box">
+      <div class="fme-ga-header">
+        <div>
+          <h2 class="fme-ga-title">
+            <span class="fme-ga-dot"></span>
+            Relatório de Acessos — Google Analytics
+          </h2>
+          <p class="fme-ga-sub">Monitoramento de <strong>farmaciamaiseconomicabdo.com.br</strong></p>
+        </div>
+        <div class="fme-ga-actions">
+          <select class="fme-ga-select" id="fme-ga-periodo">
+            <option value="hoje">Hoje</option>
+            <option value="7d" selected>Últimos 7 dias</option>
+            <option value="30d">Últimos 30 dias</option>
+          </select>
+          <a class="fme-ga-btn" href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer">
+            Abrir GA4
+          </a>
+        </div>
+      </div>
 
-  <div class="fme-ga-table">
-    <div class="fme-ga-table-head">Visualizações por Categoria</div>
-    <div class="fme-ga-row">
-      <span>Medicamentos Éticos e Similares Equivalentes</span>
-      <span class="fme-ga-badge" id="fme-cat-eticos">-- acessos</span>
-    </div>
-    <div class="fme-ga-row">
-      <span>Genéricos</span>
-      <span class="fme-ga-badge" id="fme-cat-genericos">-- acessos</span>
-    </div>
-    <div class="fme-ga-row">
-      <span>Perfumaria e Cosméticos</span>
-      <span class="fme-ga-badge" id="fme-cat-perfumaria">-- acessos</span>
-    </div>
-    <div class="fme-ga-row">
-      <span>Produtos Diversos</span>
-      <span class="fme-ga-badge" id="fme-cat-diversos">-- acessos</span>
+      <div class="fme-ga-grid">
+        <div class="fme-ga-card">
+          <p class="fme-ga-label">Visitantes Únicos</p>
+          <p class="fme-ga-value" id="fme-kpi-visitantes">--</p>
+          <p class="fme-ga-hint">Google Analytics 4</p>
+        </div>
+        <div class="fme-ga-card">
+          <p class="fme-ga-label">Produtos Visualizados</p>
+          <p class="fme-ga-value" id="fme-kpi-visualizacoes">--</p>
+          <p class="fme-ga-hint">Páginas de catálogo</p>
+        </div>
+        <div class="fme-ga-card">
+          <p class="fme-ga-label">Cliques no WhatsApp</p>
+          <p class="fme-ga-value green" id="fme-kpi-whatsapp">--</p>
+          <p class="fme-ga-hint">Intenções de pedido</p>
+        </div>
+        <div class="fme-ga-card">
+          <p class="fme-ga-label">Taxa de Conversão</p>
+          <p class="fme-ga-value" id="fme-kpi-conversao">--%</p>
+          <p class="fme-ga-hint">Visitas → WhatsApp</p>
+        </div>
+      </div>
+
+      <div class="fme-ga-table">
+        <div class="fme-ga-table-head">Visualizações por Categoria</div>
+        <div class="fme-ga-row">
+          <span>Medicamentos Éticos e Similares Equivalentes</span>
+          <span class="fme-ga-badge" id="fme-cat-eticos">-- acessos</span>
+        </div>
+        <div class="fme-ga-row">
+          <span>Genéricos</span>
+          <span class="fme-ga-badge" id="fme-cat-genericos">-- acessos</span>
+        </div>
+        <div class="fme-ga-row">
+          <span>Perfumaria e Cosméticos</span>
+          <span class="fme-ga-badge" id="fme-cat-perfumaria">-- acessos</span>
+        </div>
+        <div class="fme-ga-row">
+          <span>Produtos Diversos</span>
+          <span class="fme-ga-badge" id="fme-cat-diversos">-- acessos</span>
+        </div>
+      </div>
     </div>
   </div>
 </div>
-<!-- Fim do Quadro de Analytics -->
+
+<script>
+  (function () {
+    const root = document.getElementById("fme-admin-tabs");
+    if (!root) return;
+
+    const buttons = root.querySelectorAll(".fme-tab-btn");
+    const panels = {
+      catalogo: document.getElementById("fme-panel-catalogo"),
+      analytics: document.getElementById("fme-panel-analytics"),
+    };
+
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        buttons.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+        Object.entries(panels).forEach(([key, panel]) => {
+          if (panel) panel.classList.toggle("is-active", key === target);
+        });
+      });
+    });
+  })();
+</script>
