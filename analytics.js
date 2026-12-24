@@ -2,7 +2,7 @@
    dados de saúde, itens de medicamentos ou conteúdo das mensagens. */
 (function () {
   'use strict';
-  var id = "G-R9R11TZZVY";
+  var id = String(window.FARMACIA_GA4_ID || '').trim();
   if (!/^G-[A-Z0-9]{6,15}$/i.test(id)) return;
   window.dataLayer = window.dataLayer || [];
   window.gtag = function(){ window.dataLayer.push(arguments); };
