@@ -160,26 +160,12 @@
   <script>
     const USER_OK = '+economica';
     const PASS_OK = 'Farmabruma27';
-    const COOKIE_AUTH = 'farm_admin_ok';
+    const K_AUTH = 'farm_auth_ok';
     const K_PRODS = 'farm_prods_v1';
     const K_PROMOS = 'farm_promos_v1';
     const K_SB = 'farm_sb_cfg';
 
     const $ = (id) => document.getElementById(id);
-
-    function hasAuthCookie() {
-      return document.cookie.split(';').some((c) => c.trim() === `${COOKIE_AUTH}=1`);
-    }
-
-    function setAuthCookie(days = 30) {
-      const secure = location.protocol === 'https:' ? '; Secure' : '';
-      document.cookie = `${COOKIE_AUTH}=1; Path=/; Max-Age=${days * 86400}; SameSite=Lax${secure}`;
-    }
-
-    function clearAuthCookie() {
-      const secure = location.protocol === 'https:' ? '; Secure' : '';
-      document.cookie = `${COOKIE_AUTH}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
-    }
 
     function getProds() {
       try { return JSON.parse(localStorage.getItem(K_PRODS) || '[]'); } catch { return []; }
@@ -191,17 +177,15 @@
     function setPromos(v) { localStorage.setItem(K_PROMOS, JSON.stringify(v)); renderAll(); }
 
     function showApp() {
-      $('loginView').classList.add('hidden');
-      $('appView').classList.remove('hidden');
-      loadSbConfig();
+      $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
       renderAll();
     }
 
     function doLogin() {
       const u = $('usuario').value.trim().toLowerCase();
       const p = $('password').value;
-      if ((u === USER_OK || u === 'economica@wolftech.app') && p === PASS_OK) {
-        setAuthCookie(30);
+      if (u === USER_OK && p === PASS_OK) {
+        localStorage.setItem(K_AUTH, '1');
         $('loginMsg').textContent = '';
         showApp();
       } else {
@@ -210,8 +194,7 @@
     }
 
     $('loginBtn').addEventListener('click', doLogin);
-    $('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
-    $('logoutBtn').addEventListener('click', () => { clearAuthCookie(); location.reload(); });
+    $('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });$('logoutBtn').addEventListener('click', () => { localStorage.removeItem(K_AUTH); location.reload(); });
 
     $('nav').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-page]');
@@ -260,11 +243,9 @@
     window.editProd = (i) => {
       const x = getProds()[i];
       if (!x) return;
-      $('modalTitle').textContent = 'Editar produto';
-      $('pId').value = i;
+      $('modalTitle').textContent = 'Editar produto';$('pId').value = i;
       $('pNome').value = x.nome || '';
-      $('pClasse').value = x.classe || '';
-      $('pPreco').value = x.preco || 0;
+      $('pClasse').value = x.classe \vert{}\vert{} '';$('pPreco').value = x.preco || 0;
       $('pEstoque').value = x.estoque || 0;
       $('pDesc').value = x.desc || 0;
       $('pAtivo').checked = x.ativo !== false;
@@ -284,14 +265,12 @@
     };
 
     $('addProdBtn').addEventListener('click', () => {
-      $('modalTitle').textContent = 'Novo produto';
-      $('pId').value = '';
-      $('prodForm').reset();
-      $('pAtivo').checked = true;
+      $('modalTitle').textContent = 'Novo produto';$('pId').value = '';
+      $('prodForm').reset();$('pAtivo').checked = true;
       $('prodModal').classList.add('open');
     });
 
-    $('cancelModal').addEventListener('click', () => $('prodModal').classList.remove('open'));
+    $('cancelModal').addEventListener('click', () =>$('prodModal').classList.remove('open'));
 
     $('prodForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -320,56 +299,7 @@
       promos.push({ nome, alvo, desc });
       setPromos(promos);
       $('promoNome').value = '';
-      $('promoAlvo').value = '';
-      $('promoDesc').value = '';
+      $('promoAlvo').value = '';$('promoDesc').value = '';
     });
 
-    $('buscaProd').addEventListener('input', renderAll);
-
-    $('exportJsonBtn').addEventListener('click', () => {
-      const payload = JSON.stringify({ prods: getProds(), promos: getPromos() }, null, 2);
-      const blob = new Blob([payload], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'farmacia-backup.json';
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    $('importJsonBtn').addEventListener('click', () => $('importFile').click());
-    $('importFile').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const data = JSON.parse(await file.text());
-        if (Array.isArray(data.prods)) localStorage.setItem(K_PRODS, JSON.stringify(data.prods));
-        if (Array.isArray(data.promos)) localStorage.setItem(K_PROMOS, JSON.stringify(data.promos));
-        renderAll();
-      } catch {
-        alert('Arquivo JSON inválido.');
-      }
-      e.target.value = '';
-    });
-
-    function loadSbConfig() {
-      try {
-        const cfg = JSON.parse(localStorage.getItem(K_SB) || '{}');
-        if (cfg.url) $('sbUrl').value = cfg.url;
-        if (cfg.key) $('sbKey').value = cfg.key;
-      } catch {}
-    }
-
-    $('saveSbBtn').addEventListener('click', () => {
-      const url = $('sbUrl').value.trim();
-      const key = $('sbKey').value.trim();
-      localStorage.setItem(K_SB, JSON.stringify({ url, key }));
-      $('sbMsg').textContent = 'Configuração salva localmente.';
-    });
-
-    if (hasAuthCookie()) {
-      showApp();
-    }
-  </script>
-</body>
-</html>
+    $('buscaProd').addEventListener('input
