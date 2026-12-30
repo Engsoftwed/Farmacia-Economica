@@ -13,11 +13,12 @@
     .loginbox h1{margin:0 0 8px;font-size:24px}
     .loginbox p{margin:0 0 16px;color:#666;font-size:14px}
     .loginbox input{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:10px;font-size:15px}
-    .primary{border:0;background:var(--red);color:#fff;border-radius:9px;padding:11px 16px;font-weight:800;cursor:pointer}
-    .full{width:100%}
+    .primary{border:0;background:var(--red);color:#fff;border-radius:9px;padding:11px 16px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+    .full{width:100%;justify-content:center}
     .msg{min-height:20px;margin-top:10px;font-size:13px;color:var(--red)}
     .sidebar{position:fixed;inset:0 auto 0 0;width:240px;background:#171717;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:6px}
-    .brand{font-weight:800;font-size:17px;padding:0 10px 18px;border-bottom:1px solid #2b2b2b;margin-bottom:8px}
+    .brand{font-weight:800;font-size:17px;padding:0 10px 18px;border-bottom:1px solid #2b2b2b;margin-bottom:8px;line-height:1.2}
+    .brand small{display:block;font-size:10px;letter-spacing:.08em;color:#999;margin-bottom:4px}
     .brand span{color:var(--red);margin-right:8px}
     .sidebar nav{display:grid;gap:4px}
     .sidebar nav button{border:0;background:none;color:#aaa;text-align:left;padding:11px 12px;border-radius:9px;font-weight:600;cursor:pointer}
@@ -27,13 +28,17 @@
     .main{margin-left:240px;padding:28px 36px 60px}
     header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;gap:12px}
     header h1{margin:0;font-size:26px}
-    .badge{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12px;color:#555}
+    .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#888;font-weight:700;margin-bottom:4px}
+    .badge{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12px;color:#555;white-space:nowrap}
     .page{display:none}.page.active{display:block}
     .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
     .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
     .stat small{font-size:11px;color:#888;font-weight:700}
     .stat b{display:block;font-size:26px;margin-top:6px}
     .panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+    .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+    .pill-status{background:#eef8f1;color:#1f7a3e;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700}
+    .embed-frame{width:100%;min-height:640px;border:1px solid var(--line);border-radius:12px;background:#fafafa}
     .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 16px}
     .toolbar input,.toolbar select{padding:10px 12px;border:1px solid #ddd;border-radius:9px;background:#fff}
     table{width:100%;border-collapse:collapse;font-size:13px}
@@ -63,12 +68,16 @@
 
   <div id="appView" class="hidden">
     <aside class="sidebar">
-      <div class="brand"><span>+</span>Mais Econômica</div>
+      <div class="brand"><small>PAINEL NOVO</small><span>+</span>Mais Econômica</div>
       <nav id="nav">
-        <button class="active" data-page="dash" type="button">Visão geral</button>
-        <button data-page="prods" type="button">Produtos</button>
-        <button data-page="promos" type="button">Promoções</button>
-        <button data-page="config" type="button">Configuração</button>
+        <button class="active" data-page="dash" data-title="Visão geral" type="button">Visão geral</button>
+        <button data-page="stats" data-title="Estatísticas" type="button">Estatísticas</button>
+        <button data-page="prods" data-title="Produtos Pharmagno" type="button">Produtos Pharmagno</button>
+        <button data-page="promos" data-title="Promoções" type="button">Promoções</button>
+        <button data-page="subclasses" data-title="Subclasses" type="button">Subclasses</button>
+        <button data-page="kits" data-title="Kits, Sorteios & Entrega" type="button">Kits, Sorteios & Entrega</button>
+        <button data-page="sync" data-title="Sincronização" type="button">Sincronização</button>
+        <button data-page="config" data-title="Configuração" type="button">Configuração</button>
       </nav>
       <div class="foot">
         <a href="../index.html">← Ver loja</a>
@@ -78,7 +87,10 @@
 
     <main class="main">
       <header>
-        <h1 id="pageTitle">Visão geral</h1>
+        <div>
+          <div class="eyebrow">Administração integrada</div>
+          <h1 id="pageTitle">Visão geral</h1>
+        </div>
         <div class="badge" id="statusBadge">Modo local ativo</div>
       </header>
 
@@ -91,7 +103,30 @@
         </div>
         <div class="panel">
           <h3>Painel operacional</h3>
-          <p>Os dados abaixo ficam salvos no navegador (<code>localStorage</code>) para você não ficar travado, e você pode exportar/importar JSON ou conectar o Supabase na aba Configuração.</p>
+          <p>Sessão ativa por cookie de navegador e cache local para não travar caso o Supabase esteja restrito.</p>
+        </div>
+      </section>
+
+      <section class="page" id="stats">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">Acompanhamento do site</div>
+              <h2 style="margin:0">Estatísticas de visitas e cliques</h2>
+            </div>
+            <a class="primary" href="https://analytics.google.com/" target="_blank" rel="noopener">Abrir Google Analytics ↗</a>
+          </div>
+          <div class="panel" style="padding:16px;margin-bottom:14px">
+            <div class="panel-head" style="margin-bottom:8px">
+              <strong>Relatório ao vivo</strong>
+              <span class="pill-status" id="lookerBadge">Aguardando URL</span>
+            </div>
+            <div class="toolbar" style="margin:0">
+              <input id="lookerUrlInput" type="url" placeholder="https://lookerstudio.google.com/embed/reporting/..." style="flex:1">
+              <button id="saveLookerBtn" class="primary" type="button">Ativar relatório</button>
+            </div>
+          </div>
+          <iframe id="lookerFrame" class="embed-frame" title="Relatório Looker Studio" loading="lazy" allowfullscreen></iframe>
         </div>
       </section>
 
@@ -123,6 +158,27 @@
             <thead><tr><th>Promoção</th><th>Alvo</th><th>Desconto</th><th>Ação</th></tr></thead>
             <tbody id="promoRows"></tbody>
           </table>
+        </div>
+      </section>
+
+      <section class="page" id="subclasses">
+        <div class="panel">
+          <h3>Subclasses e descontos por categoria</h3>
+          <p>Filtre por classe em <strong>Produtos Pharmagno</strong> ou importe o JSON do catálogo.</p>
+        </div>
+      </section>
+
+      <section class="page" id="kits">
+        <div class="panel">
+          <h3>Kits, Sorteios & Entrega</h3>
+          <p>Gerencie campanhas em <strong>Promoções</strong> e exporte/importe o JSON.</p>
+        </div>
+      </section>
+
+      <section class="page" id="sync">
+        <div class="panel">
+          <h3>Sincronização Pharmagno / Supabase</h3>
+          <p id="syncStatus">Use a aba Configuração para testar/ler <code>produtos_pharmagno</code> sem travar a abertura.</p>
         </div>
       </section>
 
@@ -160,48 +216,99 @@
   <script>
     const USER_OK = '+economica';
     const PASS_OK = 'Farmabruma27';
-    const K_AUTH = 'farm_auth_ok';
+    const COOKIE_AUTH = 'farm_admin_ok';
     const K_PRODS = 'farm_prods_v1';
     const K_PROMOS = 'farm_promos_v1';
     const K_SB = 'farm_sb_cfg';
+    const K_LOOKER = 'farm_looker_embed_url';
+    const DEFAULT_LOOKER_EMBED = 'https://lookerstudio.google.com/embed/reporting/ffa34b25-4e8d-4342-809e-a2b0ea3b0bd7/page/ZbDGG';
 
     const $ = (id) => document.getElementById(id);
 
-    function getProds() {
-      try { return JSON.parse(localStorage.getItem(K_PRODS) || '[]'); } catch { return []; }
+    function safeJson(raw, fallback) {
+      try { return JSON.parse(raw); } catch { return fallback; }
     }
+
+    function hasAuthCookie() {
+      return document.cookie.split(';').some((c) => c.trim() === `${COOKIE_AUTH}=1`);
+    }
+    function setAuthCookie(days = 30) {
+      const secure = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `${COOKIE_AUTH}=1; Path=/; Max-Age=${days * 86400}; SameSite=Lax${secure}`;
+    }
+    function clearAuthCookie() {
+      const secure = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `${COOKIE_AUTH}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+    }
+
+    function getProds() { return safeJson(localStorage.getItem(K_PRODS) || '[]', []); }
     function setProds(v) { localStorage.setItem(K_PRODS, JSON.stringify(v)); renderAll(); }
-    function getPromos() {
-      try { return JSON.parse(localStorage.getItem(K_PROMOS) || '[]'); } catch { return []; }
-    }
+    function getPromos() { return safeJson(localStorage.getItem(K_PROMOS) || '[]', []); }
     function setPromos(v) { localStorage.setItem(K_PROMOS, JSON.stringify(v)); renderAll(); }
 
-    function showApp() {
-      $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
-      renderAll();
+    function normalizeLookerUrl(raw) {
+      const val = (raw || '').trim();
+      if (!val) return '';
+      return val.replace('/reporting/', '/embed/reporting/').replace('/embed/embed/reporting/', '/embed/reporting/');
     }
 
-    function doLogin() {
-      const u = $('usuario').value.trim().toLowerCase();
-      const p = $('password').value;
-      if (u === USER_OK && p === PASS_OK) {
-        localStorage.setItem(K_AUTH, '1');
-        $('loginMsg').textContent = '';
-        showApp();
+    function applyLookerEmbed() {
+      const saved = localStorage.getItem(K_LOOKER) || DEFAULT_LOOKER_EMBED;
+      const url = normalizeLookerUrl(saved);
+      $('lookerUrlInput').value = url;
+      if (url) {
+        $('lookerFrame').src = url;
+        $('lookerBadge').textContent = 'Relatório ativo';
       } else {
-        $('loginMsg').textContent = 'Usuário ou senha inválidos.';
+        $('lookerFrame').removeAttribute('src');
+        $('lookerBadge').textContent = 'Aguardando URL';
       }
     }
 
-    $('loginBtn').addEventListener('click', doLogin);
-    $('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });$('logoutBtn').addEventListener('click', () => { localStorage.removeItem(K_AUTH); location.reload(); });
+    function loadSbConfig() {
+      const cfg = safeJson(localStorage.getItem(K_SB) || '{}', {});
+      if (cfg.url) $('sbUrl').value = cfg.url;
+      if (cfg.key) $('sbKey').value = cfg.key;
+    }
+
+    function showApp() {
+      $('loginView').classList.add('hidden');
+      $('appView').classList.remove('hidden');
+      try { loadSbConfig(); } catch (_) {}
+      try { applyLookerEmbed(); } catch (_) {}
+      try { renderAll(); } catch (_) {}
+    }
+
+    function doLogin(e) {
+      if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
+      const u = ($('usuario').value || '').trim().toLowerCase();
+      const p = $('password').value || '';
+      if ((u === USER_OK || u === 'economica@wolftech.app') && p === PASS_OK) {
+        setAuthCookie(30);
+        $('loginMsg').textContent = '';
+        showApp();
+        return false;
+      }
+      $('loginMsg').textContent = 'Usuário ou senha inválidos.';
+      return false;
+    }
+
+    $('loginBtn').addEventListener('click', doLogin, true);
+    $('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(e); }, true);
+    $('logoutBtn').addEventListener('click', () => { clearAuthCookie(); location.reload(); });
 
     $('nav').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-page]');
       if (!btn) return;
       $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
       document.querySelectorAll('.page').forEach(s => s.classList.toggle('active', s.id === btn.dataset.page));
-      $('pageTitle').textContent = btn.textContent.trim();
+      $('pageTitle').textContent = btn.dataset.title || btn.textContent.trim();
+    });
+
+    $('saveLookerBtn').addEventListener('click', () => {
+      const url = normalizeLookerUrl($('lookerUrlInput').value);
+      localStorage.setItem(K_LOOKER, url);
+      applyLookerEmbed();
     });
 
     function renderAll() {
@@ -243,35 +350,25 @@
     window.editProd = (i) => {
       const x = getProds()[i];
       if (!x) return;
-      $('modalTitle').textContent = 'Editar produto';$('pId').value = i;
+      $('modalTitle').textContent = 'Editar produto';
+      $('pId').value = i;
       $('pNome').value = x.nome || '';
-      $('pClasse').value = x.classe \vert{}\vert{} '';$('pPreco').value = x.preco || 0;
+      $('pClasse').value = x.classe || '';
+      $('pPreco').value = x.preco || 0;
       $('pEstoque').value = x.estoque || 0;
       $('pDesc').value = x.desc || 0;
       $('pAtivo').checked = x.ativo !== false;
       $('prodModal').classList.add('open');
     };
-
-    window.delProd = (i) => {
-      const prods = getProds();
-      prods.splice(i, 1);
-      setProds(prods);
-    };
-
-    window.delPromo = (i) => {
-      const promos = getPromos();
-      promos.splice(i, 1);
-      setPromos(promos);
-    };
+    window.delProd = (i) => { const p = getProds(); p.splice(i, 1); setProds(p); };
+    window.delPromo = (i) => { const p = getPromos(); p.splice(i, 1); setPromos(p); };
 
     $('addProdBtn').addEventListener('click', () => {
-      $('modalTitle').textContent = 'Novo produto';$('pId').value = '';
-      $('prodForm').reset();$('pAtivo').checked = true;
+      $('modalTitle').textContent = 'Novo produto'; $('pId').value = '';
+      $('prodForm').reset(); $('pAtivo').checked = true;
       $('prodModal').classList.add('open');
     });
-
-    $('cancelModal').addEventListener('click', () =>$('prodModal').classList.remove('open'));
-
+    $('cancelModal').addEventListener('click', () => $('prodModal').classList.remove('open'));
     $('prodForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const prods = getProds();
@@ -284,8 +381,7 @@
         ativo: $('pAtivo').checked
       };
       const idx = $('pId').value;
-      if (idx !== '') prods[Number(idx)] = item;
-      else prods.push(item);
+      if (idx !== '') prods[Number(idx)] = item; else prods.push(item);
       setProds(prods);
       $('prodModal').classList.remove('open');
     });
@@ -298,8 +394,57 @@
       const promos = getPromos();
       promos.push({ nome, alvo, desc });
       setPromos(promos);
-      $('promoNome').value = '';
-      $('promoAlvo').value = '';$('promoDesc').value = '';
+      $('promoNome').value = ''; $('promoAlvo').value = ''; $('promoDesc').value = '';
     });
 
-    $('buscaProd').addEventListener('input
+    $('buscaProd').addEventListener('input', renderAll);
+
+    $('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ produtos: getProds(), promocoes: getPromos() }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'catalogo-farmacia.json';
+      a.click();
+    });
+    $('importJsonBtn').addEventListener('click', () => $('importFile').click());
+    $('importFile').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const data = safeJson(await f.text(), {});
+      if (Array.isArray(data.produtos)) setProds(data.produtos);
+      if (Array.isArray(data.promocoes)) setPromos(data.promocoes);
+    });
+
+    $('saveSbBtn').addEventListener('click', async () => {
+      const url = $('sbUrl').value.trim().replace(/\/+$/, '');
+      const key = $('sbKey').value.trim();
+      localStorage.setItem(K_SB, JSON.stringify({ url, key }));
+      if (!url || !key) { $('sbMsg').textContent = 'Salvo localmente.'; return; }
+      try {
+        const r = await fetch(`${url}/rest/v1/produtos_pharmagno?select=*&limit=200`, {
+          headers: { apikey: key, Authorization: `Bearer ${key}` }
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const rows = await r.json();
+        setProds(rows.map(x => ({
+          nome: x.nome || x.descricao || 'Sem nome',
+          classe: x.classe || 'Geral',
+          preco: Number(x.preco || 0),
+          estoque: Number(x.estoque || 0),
+          desc: Number(x.desconto || 0),
+          ativo: x.ativo !== false
+        })));
+        $('statusBadge').textContent = `Supabase conectado (${rows.length})`;
+        $('syncStatus').textContent = `Última leitura: ${rows.length} itens carregados.`;
+        $('sbMsg').textContent = 'Produtos carregados do Supabase.';
+      } catch (err) {
+        $('statusBadge').textContent = 'Supabase restrito / offline';
+        $('syncStatus').textContent = `Falha na leitura: ${err.message}`;
+        $('sbMsg').textContent = `Falha ao ler Supabase: ${err.message}`;
+      }
+    });
+
+    if (hasAuthCookie()) showApp();
+  </script>
+</body>
+</html>
