@@ -30,6 +30,8 @@
     header h1{margin:0;font-size:26px}
     .eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#888;font-weight:700;margin-bottom:4px}
     .badge{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12px;color:#555;white-space:nowrap}
+    .badge.ok{border-color:#bfe5cb;color:#1f7a3e;background:#f3fbf5}
+    .badge.warn{border-color:#f0c6c8;color:var(--red);background:#fff6f6}
     .page{display:none}.page.active{display:block}
     .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
     .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
@@ -91,7 +93,7 @@
           <div class="eyebrow">Administração integrada</div>
           <h1 id="pageTitle">Visão geral</h1>
         </div>
-        <div class="badge" id="statusBadge">Modo local ativo</div>
+        <div class="badge" id="statusBadge">Verificando nuvem...</div>
       </header>
 
       <section class="page active" id="dash">
@@ -103,7 +105,7 @@
         </div>
         <div class="panel">
           <h3>Painel operacional</h3>
-          <p>Sessão ativa por cookie de navegador e cache local para não travar caso o Supabase esteja restrito.</p>
+          <p id="dashInfo">Sincronizando catálogo com a fonte remota configurada.</p>
         </div>
       </section>
 
@@ -134,6 +136,7 @@
         <div class="panel">
           <div class="toolbar">
             <input id="buscaProd" placeholder="Buscar produto ou EAN">
+            <button id="syncNowBtn" class="btn-sm" type="button">Sincronizar agora</button>
             <button id="addProdBtn" class="primary" type="button">+ Novo produto</button>
             <button id="exportJsonBtn" class="btn-sm" type="button">Exportar JSON</button>
             <button id="importJsonBtn" class="btn-sm" type="button">Importar JSON</button>
@@ -178,17 +181,17 @@
       <section class="page" id="sync">
         <div class="panel">
           <h3>Sincronização Pharmagno / Supabase</h3>
-          <p id="syncStatus">Use a aba Configuração para testar/ler <code>produtos_pharmagno</code> sem travar a abertura.</p>
+          <p id="syncStatus">Aguardando conexão remota.</p>
         </div>
       </section>
 
       <section class="page" id="config">
         <div class="panel">
-          <h3>Conexão Supabase (opcional)</h3>
+          <h3>Conexão Supabase (projeto ativo)</h3>
           <div class="toolbar">
             <input id="sbUrl" placeholder="https://xxxx.supabase.co" style="flex:1">
             <input id="sbKey" placeholder="anon key" style="flex:1">
-            <button id="saveSbBtn" class="primary" type="button">Salvar</button>
+            <button id="saveSbBtn" class="primary" type="button">Conectar e sincronizar</button>
           </div>
           <p id="sbMsg" class="msg"></p>
         </div>
@@ -228,7 +231,6 @@
     function safeJson(raw, fallback) {
       try { return JSON.parse(raw); } catch { return fallback; }
     }
-
     function hasAuthCookie() {
       return document.cookie.split(';').some((c) => c.trim() === `${COOKIE_AUTH}=1`);
     }
@@ -245,6 +247,12 @@
     function setProds(v) { localStorage.setItem(K_PRODS, JSON.stringify(v)); renderAll(); }
     function getPromos() { return safeJson(localStorage.getItem(K_PROMOS) || '[]', []); }
     function setPromos(v) { localStorage.setItem(K_PROMOS, JSON.stringify(v)); renderAll(); }
+
+    function setBadge(text, mode) {
+      const b = $('statusBadge');
+      b.textContent = text;
+      b.className = 'badge' + (mode ? ` ${mode}` : '');
+    }
 
     function normalizeLookerUrl(raw) {
       const val = (raw || '').trim();
@@ -265,18 +273,63 @@
       }
     }
 
-    function loadSbConfig() {
+    function getSbConfig() {
       const cfg = safeJson(localStorage.getItem(K_SB) || '{}', {});
+      return {
+        url: String(cfg.url || window.SUPABASE_URL || '').trim().replace(/\/+$/, ''),
+        key: String(cfg.key || window.SUPABASE_ANON_KEY || '').trim()
+      };
+    }
+
+    function loadSbConfig() {
+      const cfg = getSbConfig();
       if (cfg.url) $('sbUrl').value = cfg.url;
       if (cfg.key) $('sbKey').value = cfg.key;
+    }
+
+    async function syncFromSupabase(showFeedback = false) {
+      const { url, key } = getSbConfig();
+      if (!url || !key) {
+        setBadge('Sem Supabase ativo', 'warn');
+        $('syncStatus').textContent = 'Configure URL e anon key de um projeto Supabase ativo na aba Configuração.';
+        if (showFeedback) $('sbMsg').textContent = 'Informe URL e anon key de um projeto ativo.';
+        return;
+      }
+      setBadge('Sincronizando...', '');
+      try {
+        const r = await fetch(`${url}/rest/v1/produtos_pharmagno?select=*&limit=500`, {
+          headers: { apikey: key, Authorization: `Bearer ${key}` }
+        });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const rows = await r.json();
+        const mapped = rows.map(x => ({
+          nome: x.nome || x.descricao || 'Sem nome',
+          classe: x.classe || 'Geral',
+          preco: Number(x.preco || 0),
+          estoque: Number(x.estoque || 0),
+          desc: Number(x.desconto || 0),
+          ativo: x.ativo !== false
+        }));
+        setProds(mapped);
+        setBadge(`Supabase conectado (${rows.length})`, 'ok');
+        $('dashInfo').textContent = `Dados sincronizados do Supabase (${rows.length} produtos).`;
+        $('syncStatus').textContent = `Última sincronização: ${new Date().toLocaleTimeString('pt-BR')} — ${rows.length} itens.`;
+        if (showFeedback) $('sbMsg').textContent = 'Catálogo sincronizado com sucesso.';
+      } catch (err) {
+        setBadge('Supabase restrito / offline', 'warn');
+        $('dashInfo').textContent = `Sem acesso remoto (${err.message}). Exibindo último snapshot em cache.`;
+        $('syncStatus').textContent = `Falha na leitura remota: ${err.message}`;
+        if (showFeedback) $('sbMsg').textContent = `Falha ao ler Supabase: ${err.message}`;
+      }
     }
 
     function showApp() {
       $('loginView').classList.add('hidden');
       $('appView').classList.remove('hidden');
-      try { loadSbConfig(); } catch (_) {}
-      try { applyLookerEmbed(); } catch (_) {}
-      try { renderAll(); } catch (_) {}
+      loadSbConfig();
+      applyLookerEmbed();
+      renderAll();
+      syncFromSupabase(false);
     }
 
     function doLogin(e) {
@@ -335,7 +388,7 @@
             <button class="btn-sm btn-del" onclick="delProd(${i})">Excluir</button>
           </td>
         </tr>
-      `).join('') || '<tr><td colspan="7">Nenhum produto cadastrado.</td></tr>';
+      `).join('') || '<tr><td colspan="7">Nenhum produto carregado.</td></tr>';
 
       $('promoRows').innerHTML = promos.map((r, i) => `
         <tr>
@@ -398,6 +451,7 @@
     });
 
     $('buscaProd').addEventListener('input', renderAll);
+    $('syncNowBtn').addEventListener('click', () => syncFromSupabase(true));
 
     $('exportJsonBtn').addEventListener('click', () => {
       const blob = new Blob([JSON.stringify({ produtos: getProds(), promocoes: getPromos() }, null, 2)], { type: 'application/json' });
@@ -415,33 +469,12 @@
       if (Array.isArray(data.promocoes)) setPromos(data.promocoes);
     });
 
-    $('saveSbBtn').addEventListener('click', async () => {
-      const url = $('sbUrl').value.trim().replace(/\/+$/, '');
-      const key = $('sbKey').value.trim();
-      localStorage.setItem(K_SB, JSON.stringify({ url, key }));
-      if (!url || !key) { $('sbMsg').textContent = 'Salvo localmente.'; return; }
-      try {
-        const r = await fetch(`${url}/rest/v1/produtos_pharmagno?select=*&limit=200`, {
-          headers: { apikey: key, Authorization: `Bearer ${key}` }
-        });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const rows = await r.json();
-        setProds(rows.map(x => ({
-          nome: x.nome || x.descricao || 'Sem nome',
-          classe: x.classe || 'Geral',
-          preco: Number(x.preco || 0),
-          estoque: Number(x.estoque || 0),
-          desc: Number(x.desconto || 0),
-          ativo: x.ativo !== false
-        })));
-        $('statusBadge').textContent = `Supabase conectado (${rows.length})`;
-        $('syncStatus').textContent = `Última leitura: ${rows.length} itens carregados.`;
-        $('sbMsg').textContent = 'Produtos carregados do Supabase.';
-      } catch (err) {
-        $('statusBadge').textContent = 'Supabase restrito / offline';
-        $('syncStatus').textContent = `Falha na leitura: ${err.message}`;
-        $('sbMsg').textContent = `Falha ao ler Supabase: ${err.message}`;
-      }
+    $('saveSbBtn').addEventListener('click', () => {
+      localStorage.setItem(K_SB, JSON.stringify({
+        url: $('sbUrl').value.trim(),
+        key: $('sbKey').value.trim()
+      }));
+      syncFromSupabase(true);
     });
 
     if (hasAuthCookie()) showApp();
