@@ -91,7 +91,7 @@
     <main class="main">
       <header>
         <div>
-          <div class="eyebrow">Administração integrada</div>
+          <div class="eyebrow">Administração compartilhada</div>
           <h1 id="pageTitle">Visão geral</h1>
         </div>
         <div class="badge" id="statusBadge">Verificando nuvem...</div>
@@ -106,7 +106,7 @@
         </div>
         <div class="panel">
           <h3>Painel operacional</h3>
-          <p id="dashInfo">Sincronizando catálogo com a fonte remota configurada.</p>
+          <p id="dashInfo">Sincronizando dados compartilhados com o Supabase.</p>
         </div>
       </section>
 
@@ -121,12 +121,12 @@
           </div>
           <div class="panel" style="padding:16px;margin-bottom:14px">
             <div class="panel-head" style="margin-bottom:8px">
-              <strong>Relatório ao vivo</strong>
+              <strong>Relatório ao vivo (compartilhado no banco)</strong>
               <span class="pill-status" id="lookerBadge">Aguardando URL</span>
             </div>
             <div class="toolbar" style="margin:0">
               <input id="lookerUrlInput" type="url" placeholder="https://lookerstudio.google.com/embed/reporting/..." style="flex:1">
-              <button id="saveLookerBtn" class="primary" type="button">Ativar relatório</button>
+              <button id="saveLookerBtn" class="primary" type="button">Salvar e ativar</button>
             </div>
           </div>
           <iframe id="lookerFrame" class="embed-frame" title="Relatório Looker Studio" loading="lazy" allowfullscreen></iframe>
@@ -136,7 +136,7 @@
       <section class="page" id="prods">
         <div class="panel">
           <div class="toolbar">
-            <input id="buscaProd" placeholder="Buscar produto ou EAN">
+            <input id="buscaProd" placeholder="Buscar produto, subclasse ou EAN">
             <button id="syncNowBtn" class="btn-sm" type="button">Sincronizar agora</button>
             <button id="addProdBtn" class="primary" type="button">+ Novo produto</button>
             <button id="exportJsonBtn" class="btn-sm" type="button">Exportar JSON</button>
@@ -156,7 +156,7 @@
             <input id="promoNome" placeholder="Nome da promoção">
             <input id="promoAlvo" placeholder="Classe ou produto">
             <input id="promoDesc" type="number" min="1" max="90" placeholder="%">
-            <button id="addPromoBtn" class="primary" type="button">Adicionar</button>
+            <button id="addPromoBtn" class="primary" type="button">Publicar promoção</button>
           </div>
           <table>
             <thead><tr><th>Promoção</th><th>Alvo</th><th>Desconto</th><th>Ação</th></tr></thead>
@@ -168,14 +168,36 @@
       <section class="page" id="subclasses">
         <div class="panel">
           <h3>Subclasses e descontos por categoria</h3>
-          <p>Filtre por classe ou subclasse em <strong>Produtos Pharmagno</strong> ou importe o JSON do catálogo.</p>
+          <div class="toolbar">
+            <input id="subNome" placeholder="Nome da subclasse (ex.: Perfumaria)">
+            <input id="subClasse" placeholder="Classe vinculada">
+            <input id="subDesc" type="number" min="0" max="90" placeholder="Desc. %">
+            <button id="addSubBtn" class="primary" type="button">Salvar subclasse</button>
+          </div>
+          <table>
+            <thead><tr><th>Subclasse</th><th>Classe</th><th>Itens no catálogo</th><th>Desc. %</th><th>Ações</th></tr></thead>
+            <tbody id="subRows"></tbody>
+          </table>
         </div>
       </section>
 
       <section class="page" id="kits">
         <div class="panel">
           <h3>Kits, Sorteios & Entrega</h3>
-          <p>Gerencie campanhas em <strong>Promoções</strong> e exporte/importe o JSON.</p>
+          <div class="toolbar">
+            <select id="kitTipo">
+              <option value="Kit">Kit</option>
+              <option value="Sorteio">Sorteio</option>
+              <option value="Entrega">Entrega</option>
+            </select>
+            <input id="kitTitulo" placeholder="Título (ex.: Kit Gripe, Entrega Grátis)">
+            <input id="kitDetalhe" placeholder="Regra / Valor / Prêmio">
+            <button id="addKitBtn" class="primary" type="button">Publicar</button>
+          </div>
+          <table>
+            <thead><tr><th>Tipo</th><th>Título</th><th>Regra / Detalhe</th><th>Estado</th><th>Ações</th></tr></thead>
+            <tbody id="kitRows"></tbody>
+          </table>
         </div>
       </section>
 
@@ -204,6 +226,7 @@
     <form class="modal-box" id="prodForm">
       <h3 id="modalTitle">Produto</h3>
       <input type="hidden" id="pId">
+      <input type="hidden" id="pRowIdx">
       <label>Código / EAN</label><input id="pCodigo">
       <label>Nome</label><input id="pNome" required>
       <label>Classe</label><input id="pClasse" value="Medicamentos Éticos e Similares Equivalentes">
@@ -214,7 +237,7 @@
       <label><input id="pAtivo" type="checkbox" checked> Ativo</label>
       <div class="modal-actions">
         <button type="button" class="btn-sm" id="cancelModal">Cancelar</button>
-        <button type="submit" class="primary">Salvar</button>
+        <button type="submit" class="primary">Salvar no banco</button>
       </div>
     </form>
   </div>
@@ -225,10 +248,13 @@
     const COOKIE_AUTH = 'farm_admin_ok';
     const K_PRODS = 'farm_prods_v1';
     const K_PROMOS = 'farm_promos_v1';
+    const K_SUBS = 'farm_subclasses_v1';
+    const K_KITS = 'farm_kits_v1';
     const K_SB = 'farm_sb_cfg';
     const K_LOOKER = 'farm_looker_embed_url';
     const DEFAULT_LOOKER_EMBED = 'https://lookerstudio.google.com/embed/reporting/ffa34b25-4e8d-4342-809e-a2b0ea3b0bd7/page/ZbDGG';
 
+    const state = { prods: [], promos: [], subs: [], kits: [], cloudReady: false };
     const $ = (id) => document.getElementById(id);
 
     function safeJson(raw, fallback) {
@@ -246,34 +272,10 @@
       document.cookie = `${COOKIE_AUTH}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
     }
 
-    function getProds() { return safeJson(localStorage.getItem(K_PRODS) || '[]', []); }
-    function setProds(v) { localStorage.setItem(K_PRODS, JSON.stringify(v)); renderAll(); }
-    function getPromos() { return safeJson(localStorage.getItem(K_PROMOS) || '[]', []); }
-    function setPromos(v) { localStorage.setItem(K_PROMOS, JSON.stringify(v)); renderAll(); }
-
     function setBadge(text, mode) {
       const b = $('statusBadge');
       b.textContent = text;
       b.className = 'badge' + (mode ? ` ${mode}` : '');
-    }
-
-    function normalizeLookerUrl(raw) {
-      const val = (raw || '').trim();
-      if (!val) return '';
-      return val.replace('/reporting/', '/embed/reporting/').replace('/embed/embed/reporting/', '/embed/reporting/');
-    }
-
-    function applyLookerEmbed() {
-      const saved = localStorage.getItem(K_LOOKER) || DEFAULT_LOOKER_EMBED;
-      const url = normalizeLookerUrl(saved);
-      $('lookerUrlInput').value = url;
-      if (url) {
-        $('lookerFrame').src = url;
-        $('lookerBadge').textContent = 'Relatório ativo';
-      } else {
-        $('lookerFrame').removeAttribute('src');
-        $('lookerBadge').textContent = 'Aguardando URL';
-      }
     }
 
     function getSbConfig() {
@@ -290,22 +292,77 @@
       if (cfg.key) $('sbKey').value = cfg.key;
     }
 
-    async function syncFromSupabase(showFeedback = false) {
+    async function sbReq(path, { method = 'GET', body = null, prefer = '' } = {}) {
+      const { url, key } = getSbConfig();
+      if (!url || !key) throw new Error('Supabase não configurado');
+      const headers = {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json'
+      };
+      if (prefer) headers.Prefer = prefer;
+      const res = await fetch(`${url}/rest/v1/${path}`, {
+        method,
+        headers,
+        body: body ? JSON.stringify(body) : null
+      });
+      if (!res.ok) {
+        const txt = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status}${txt ? `: ${txt.slice(0, 120)}` : ''}`);
+      }
+      if (res.status === 204) return null;
+      return res.json();
+    }
+
+    function normalizeLookerUrl(raw) {
+      const val = (raw || '').trim();
+      if (!val) return '';
+      return val.replace('/reporting/', '/embed/reporting/').replace('/embed/embed/reporting/', '/embed/reporting/');
+    }
+
+    function applyLookerEmbed(urlRaw) {
+      const url = normalizeLookerUrl(urlRaw || DEFAULT_LOOKER_EMBED);
+      $('lookerUrlInput').value = url;
+      if (url) {
+        $('lookerFrame').src = url;
+        $('lookerBadge').textContent = 'Relatório ativo';
+      } else {
+        $('lookerFrame').removeAttribute('src');
+        $('lookerBadge').textContent = 'Aguardando URL';
+      }
+    }
+
+    function loadCache() {
+      state.prods = safeJson(localStorage.getItem(K_PRODS) || '[]', []);
+      state.promos = safeJson(localStorage.getItem(K_PROMOS) || '[]', []);
+      state.subs = safeJson(localStorage.getItem(K_SUBS) || '[]', []);
+      state.kits = safeJson(localStorage.getItem(K_KITS) || '[]', []);
+      applyLookerEmbed(localStorage.getItem(K_LOOKER) || DEFAULT_LOOKER_EMBED);
+    }
+
+    function saveCache() {
+      localStorage.setItem(K_PRODS, JSON.stringify(state.prods));
+      localStorage.setItem(K_PROMOS, JSON.stringify(state.promos));
+      localStorage.setItem(K_SUBS, JSON.stringify(state.subs));
+      localStorage.setItem(K_KITS, JSON.stringify(state.kits));
+    }
+
+    async function syncAll(showFeedback = false) {
       const { url, key } = getSbConfig();
       if (!url || !key) {
+        state.cloudReady = false;
         setBadge('Sem Supabase ativo', 'warn');
-        $('syncStatus').textContent = 'Configure URL e anon key de um projeto Supabase ativo na aba Configuração.';
+        $('syncStatus').textContent = 'Configure URL e anon key na aba Configuração para compartilhar com todos.';
         if (showFeedback) $('sbMsg').textContent = 'Informe URL e anon key de um projeto ativo.';
         return;
       }
+
       setBadge('Sincronizando...', '');
+      const errors = [];
+
       try {
-        const r = await fetch(`${url}/rest/v1/produtos_pharmagno?select=*&limit=500`, {
-          headers: { apikey: key, Authorization: `Bearer ${key}` }
-        });
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        const rows = await r.json();
-        const mapped = rows.map(x => ({
+        const rows = await sbReq('produtos_pharmagno?select=*&limit=500');
+        state.prods = rows.map(x => ({
           id: x.id,
           codigo: x.codigo || '',
           nome: x.produto || x.nome || x.descricao || 'Sem nome',
@@ -316,26 +373,80 @@
           desc: Number(x.desconto_fixo_pct ?? x.desconto ?? 0),
           ativo: x.ativo !== false
         }));
-        setProds(mapped);
-        setBadge(`Supabase conectado (${rows.length})`, 'ok');
-        $('dashInfo').textContent = `Dados sincronizados do Supabase (${rows.length} produtos).`;
-        $('syncStatus').textContent = `Última sincronização: ${new Date().toLocaleTimeString('pt-BR')} — ${rows.length} itens.`;
-        if (showFeedback) $('sbMsg').textContent = 'Catálogo sincronizado com sucesso.';
-      } catch (err) {
-        setBadge('Supabase restrito / offline', 'warn');
-        $('dashInfo').textContent = `Sem acesso remoto (${err.message}). Exibindo último snapshot em cache.`;
-        $('syncStatus').textContent = `Falha na leitura remota: ${err.message}`;
-        if (showFeedback) $('sbMsg').textContent = `Falha ao ler Supabase: ${err.message}`;
+      } catch (e) { errors.push(`produtos: ${e.message}`); }
+
+      try {
+        const rows = await sbReq('promocoes_admin?select=*&order=id.desc');
+        state.promos = rows.map(x => ({
+          id: x.id,
+          nome: x.nome,
+          alvo: x.alvo,
+          desc: Number(x.desc_pct ?? 0),
+          ativo: x.ativo !== false
+        }));
+        state.cloudReady = true;
+      } catch (e) { errors.push(`promoções: ${e.message}`); }
+
+      try {
+        const rows = await sbReq('subclasses_admin?select=*&order=nome.asc');
+        state.subs = rows.map(x => ({
+          id: x.id,
+          nome: x.nome,
+          classe: x.classe || 'Geral',
+          desc: Number(x.desc_pct ?? 0)
+        }));
+      } catch (e) { errors.push(`subclasses: ${e.message}`); }
+
+      try {
+        const rows = await sbReq('kits_sorteios_entrega?select=*&order=id.desc');
+        state.kits = rows.map(x => ({
+          id: x.id,
+          tipo: x.tipo,
+          titulo: x.titulo,
+          detalhe: x.detalhe || '',
+          ativo: x.ativo !== false
+        }));
+      } catch (e) { errors.push(`kits: ${e.message}`); }
+
+      try {
+        const rows = await sbReq('config_painel?chave=eq.looker_embed_url&select=valor');
+        if (rows?.[0]?.valor) {
+          localStorage.setItem(K_LOOKER, rows[0].valor);
+          applyLookerEmbed(rows[0].valor);
+        }
+      } catch (e) { errors.push(`config: ${e.message}`); }
+
+      saveCache();
+      renderAll();
+
+      if (!errors.length) {
+        setBadge(`Nuvem ativa (${state.prods.length})`, 'ok');
+        $('dashInfo').textContent = `Sincronizado com o Supabase — alterações aparecem para todos os PCs e na loja.`;
+        $('syncStatus').textContent = `Última sincronização: ${new Date().toLocaleTimeString('pt-BR')} (tabelas compartilhadas OK).`;
+        if (showFeedback) $('sbMsg').textContent = 'Tudo sincronizado na nuvem.';
+      } else {
+        setBadge('Parcial / SQL pendente', 'warn');
+        $('dashInfo').textContent = `Aviso: ${errors.join(' | ')}. Rode o SQL das tabelas compartilhadas no Supabase.`;
+        $('syncStatus').textContent = errors.join(' | ');
+        if (showFeedback) $('sbMsg').textContent = errors.join(' | ');
       }
+    }
+
+    function openPage(pageId) {
+      const btn = $('nav').querySelector(`button[data-page="${pageId}"]`);
+      if (!btn) return;
+      $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.page').forEach(s => s.classList.toggle('active', s.id === pageId));
+      $('pageTitle').textContent = btn.dataset.title || btn.textContent.trim();
     }
 
     function showApp() {
       $('loginView').classList.add('hidden');
       $('appView').classList.remove('hidden');
       loadSbConfig();
-      applyLookerEmbed();
+      loadCache();
       renderAll();
-      syncFromSupabase(false);
+      syncAll(false);
     }
 
     function doLogin(e) {
@@ -359,20 +470,30 @@
     $('nav').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-page]');
       if (!btn) return;
-      $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
-      document.querySelectorAll('.page').forEach(s => s.classList.toggle('active', s.id === btn.dataset.page));
-      $('pageTitle').textContent = btn.dataset.title || btn.textContent.trim();
+      openPage(btn.dataset.page);
     });
 
-    $('saveLookerBtn').addEventListener('click', () => {
+    $('saveLookerBtn').addEventListener('click', async () => {
       const url = normalizeLookerUrl($('lookerUrlInput').value);
       localStorage.setItem(K_LOOKER, url);
-      applyLookerEmbed();
+      applyLookerEmbed(url);
+      try {
+        await sbReq('config_painel?on_conflict=chave', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates',
+          body: [{ chave: 'looker_embed_url', valor: url, atualizado_em: new Date().toISOString() }]
+        });
+        $('lookerBadge').textContent = 'Salvo na nuvem';
+      } catch (e) {
+        $('lookerBadge').textContent = `Local (${e.message})`;
+      }
     });
 
     function renderAll() {
-      const prods = getProds();
-      const promos = getPromos();
+      const prods = state.prods;
+      const promos = state.promos;
+      const subs = state.subs;
+      const kits = state.kits;
       const q = ($('buscaProd').value || '').trim().toLowerCase();
 
       $('cProds').textContent = prods.length;
@@ -410,13 +531,55 @@
           <td><button class="btn-sm btn-del" onclick="delPromo(${i})">Excluir</button></td>
         </tr>
       `).join('') || '<tr><td colspan="4">Nenhuma promoção cadastrada.</td></tr>';
+
+      const subCounts = new Map();
+      for (const p of prods) {
+        const key = String(p.subclasse || '').trim().toLowerCase();
+        if (key) subCounts.set(key, (subCounts.get(key) || 0) + 1);
+      }
+
+      $('subRows').innerHTML = subs.map((s, i) => {
+        const count = subCounts.get(String(s.nome || '').trim().toLowerCase()) || 0;
+        return `
+          <tr>
+            <td>${s.nome}</td>
+            <td>${s.classe || 'Geral'}</td>
+            <td>${count}</td>
+            <td>${Number(s.desc || 0)}%</td>
+            <td>
+              <button class="btn-sm" onclick="filterBySub('${encodeURIComponent(s.nome)}')">Ver itens</button>
+              <button class="btn-sm btn-del" onclick="delSub(${i})">Excluir</button>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="5">Nenhuma subclasse cadastrada.</td></tr>';
+
+      $('kitRows').innerHTML = kits.map((k, i) => `
+        <tr>
+          <td>${k.tipo}</td>
+          <td>${k.titulo}</td>
+          <td>${k.detalhe || '—'}</td>
+          <td>${k.ativo !== false ? 'Ativo' : 'Inativo'}</td>
+          <td>
+            <button class="btn-sm" onclick="toggleKit(${i})">${k.ativo !== false ? 'Pausar' : 'Ativar'}</button>
+            <button class="btn-sm btn-del" onclick="delKit(${i})">Excluir</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="5">Nenhum kit, sorteio ou regra de entrega cadastrado.</td></tr>';
     }
 
+    window.filterBySub = (encodedName) => {
+      $('buscaProd').value = decodeURIComponent(encodedName);
+      openPage('prods');
+      renderAll();
+    };
+
     window.editProd = (i) => {
-      const x = getProds()[i];
+      const x = state.prods[i];
       if (!x) return;
       $('modalTitle').textContent = 'Editar produto';
-      $('pId').value = i;
+      $('pRowIdx').value = i;
+      $('pId').value = x.id ?? '';
       $('pCodigo').value = x.codigo || '';
       $('pNome').value = x.nome || '';
       $('pClasse').value = x.classe || '';
@@ -427,64 +590,181 @@
       $('pAtivo').checked = x.ativo !== false;
       $('prodModal').classList.add('open');
     };
-    window.delProd = (i) => { const p = getProds(); p.splice(i, 1); setProds(p); };
-    window.delPromo = (i) => { const p = getPromos(); p.splice(i, 1); setPromos(p); };
+
+    window.delProd = async (i) => {
+      const item = state.prods[i];
+      if (!item) return;
+      try {
+        if (item.id != null) await sbReq(`produtos_pharmagno?id=eq.${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+        await syncAll(false);
+      } catch (e) { alert(`Erro ao excluir no banco: ${e.message}`); }
+    };
 
     $('addProdBtn').addEventListener('click', () => {
-      $('modalTitle').textContent = 'Novo produto'; $('pId').value = '';
-      $('prodForm').reset(); $('pAtivo').checked = true;
+      $('modalTitle').textContent = 'Novo produto';
+      $('pRowIdx').value = '';
+      $('pId').value = '';
+      $('prodForm').reset();
+      $('pAtivo').checked = true;
       $('prodModal').classList.add('open');
     });
     $('cancelModal').addEventListener('click', () => $('prodModal').classList.remove('open'));
-    $('prodForm').addEventListener('submit', (e) => {
+
+    $('prodForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const prods = getProds();
-      const idx = $('pId').value;
-      const prev = idx !== '' ? prods[Number(idx)] : null;
-      const item = {
-        id: prev?.id,
-        codigo: $('pCodigo').value.trim(),
-        nome: $('pNome').value.trim(),
+      const dbId = $('pId').value;
+      const payload = {
+        codigo: $('pCodigo').value.trim() || null,
+        produto: $('pNome').value.trim(),
         classe: $('pClasse').value.trim() || 'Não classificado',
-        subclasse: $('pSubclasse').value.trim(),
-        preco: Number($('pPreco').value || 0),
+        subclasse: $('pSubclasse').value.trim() || null,
+        preco_vista: Number($('pPreco').value || 0).toFixed(2),
+        preco_prazo: Number($('pPreco').value || 0).toFixed(2),
         estoque: Number($('pEstoque').value || 0),
-        desc: Number($('pDesc').value || 0),
-        ativo: $('pAtivo').checked
+        desconto_fixo_pct: Number($('pDesc').value || 0).toFixed(2),
+        ativo: $('pAtivo').checked,
+        atualizado_em: new Date().toISOString()
       };
-      if (idx !== '') prods[Number(idx)] = item; else prods.push(item);
-      setProds(prods);
-      $('prodModal').classList.remove('open');
+      try {
+        if (dbId) {
+          await sbReq(`produtos_pharmagno?id=eq.${encodeURIComponent(dbId)}`, { method: 'PATCH', body: payload });
+        } else {
+          await sbReq('produtos_pharmagno', { method: 'POST', prefer: 'return=representation', body: payload });
+        }
+        $('prodModal').classList.remove('open');
+        await syncAll(false);
+      } catch (err) {
+        alert(`Erro ao salvar produto no Supabase: ${err.message}`);
+      }
     });
 
-    $('addPromoBtn').addEventListener('click', () => {
+    $('addPromoBtn').addEventListener('click', async () => {
       const nome = $('promoNome').value.trim();
       const alvo = $('promoAlvo').value.trim();
       const desc = Number($('promoDesc').value || 0);
       if (!nome || !alvo || !desc) return;
-      const promos = getPromos();
-      promos.push({ nome, alvo, desc });
-      setPromos(promos);
-      $('promoNome').value = ''; $('promoAlvo').value = ''; $('promoDesc').value = '';
+      try {
+        await sbReq('promocoes_admin', {
+          method: 'POST',
+          body: { nome, alvo, desc_pct: desc, ativo: true }
+        });
+        $('promoNome').value = ''; $('promoAlvo').value = ''; $('promoDesc').value = '';
+        await syncAll(false);
+      } catch (e) { alert(`Erro ao publicar promoção: ${e.message}`); }
     });
 
+    window.delPromo = async (i) => {
+      const r = state.promos[i];
+      if (!r) return;
+      try {
+        if (r.id != null) await sbReq(`promocoes_admin?id=eq.${encodeURIComponent(r.id)}`, { method: 'DELETE' });
+        await syncAll(false);
+      } catch (e) { alert(`Erro ao excluir promoção: ${e.message}`); }
+    };
+
+    $('addSubBtn').addEventListener('click', async () => {
+      const nome = $('subNome').value.trim();
+      const classe = $('subClasse').value.trim() || 'Geral';
+      const desc = Number($('subDesc').value || 0);
+      if (!nome) return;
+      try {
+        await sbReq('subclasses_admin', { method: 'POST', body: { nome, classe, desc_pct: desc } });
+        $('subNome').value = ''; $('subClasse').value = ''; $('subDesc').value = '';
+        await syncAll(false);
+      } catch (e) { alert(`Erro ao salvar subclasse: ${e.message}`); }
+    });
+
+    window.delSub = async (i) => {
+      const s = state.subs[i];
+      if (!s) return;
+      try {
+        if (s.id != null) await sbReq(`subclasses_admin?id=eq.${encodeURIComponent(s.id)}`, { method: 'DELETE' });
+        await syncAll(false);
+      } catch (e) { alert(`Erro ao excluir subclasse: ${e.message}`); }
+    };
+
+    $('addKitBtn').addEventListener('click', async () => {
+      const tipo = $('kitTipo').value;
+      const titulo = $('kitTitulo').value.trim();
+      const detalhe = $('kitDetalhe').value.trim();
+      if (!titulo) return;
+      try {
+        await sbReq('kits_sorteios_entrega', { method: 'POST', body: { tipo, titulo, detalhe, ativo: true } });
+        $('kitTitulo').value = ''; $('kitDetalhe').value = '';
+        await syncAll(false);
+      } catch (e) { alert(`Erro ao publicar: ${e.message}`); }
+    });
+
+    window.toggleKit = async (i) => {
+      const k = state.kits[i];
+      if (!k) return;
+      try {
+        const nextAtivo = k.ativo === false;
+        if (k.id != null) {
+          await sbReq(`kits_sorteios_entrega?id=eq.${encodeURIComponent(k.id)}`, {
+            method: 'PATCH',
+            body: { ativo: nextAtivo, atualizado_em: new Date().toISOString() }
+          });
+        }
+        await syncAll(false);
+      } catch (e) { alert(`Erro ao atualizar: ${e.message}`); }
+    };
+
+    window.delKit = async (i) => {
+      const k = state.kits[i];
+      if (!k) return;
+      try {
+        if (k.id != null) await sbReq(`kits_sorteios_entrega?id=eq.${encodeURIComponent(k.id)}`, { method: 'DELETE' });
+        await syncAll(false);
+      } catch (e) { alert(`Erro ao excluir: ${e.message}`); }
+    };
+
     $('buscaProd').addEventListener('input', renderAll);
-    $('syncNowBtn').addEventListener('click', () => syncFromSupabase(true));
+    $('syncNowBtn').addEventListener('click', () => syncAll(true));
 
     $('exportJsonBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify({ produtos: getProds(), promocoes: getPromos() }, null, 2)], { type: 'application/json' });
+      const payload = {
+        produtos: state.prods,
+        promocoes: state.promos,
+        subclasses: state.subs,
+        kits: state.kits
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'catalogo-farmacia.json';
       a.click();
     });
+
     $('importJsonBtn').addEventListener('click', () => $('importFile').click());
     $('importFile').addEventListener('change', async (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
       const data = safeJson(await f.text(), {});
-      if (Array.isArray(data.produtos)) setProds(data.produtos);
-      if (Array.isArray(data.promocoes)) setPromos(data.promocoes);
+      try {
+        if (Array.isArray(data.promocoes) && data.promocoes.length) {
+          await sbReq('promocoes_admin', {
+            method: 'POST',
+            body: data.promocoes.map(r => ({ nome: r.nome, alvo: r.alvo, desc_pct: Number(r.desc ?? r.desc_pct ?? 0), ativo: true }))
+          });
+        }
+        if (Array.isArray(data.subclasses) && data.subclasses.length) {
+          await sbReq('subclasses_admin', {
+            method: 'POST',
+            body: data.subclasses.map(s => ({ nome: s.nome, classe: s.classe || 'Geral', desc_pct: Number(s.desc ?? s.desc_pct ?? 0) }))
+          });
+        }
+        if (Array.isArray(data.kits) && data.kits.length) {
+          await sbReq('kits_sorteios_entrega', {
+            method: 'POST',
+            body: data.kits.map(k => ({ tipo: k.tipo, titulo: k.titulo, detalhe: k.detalhe || '', ativo: k.ativo !== false }))
+          });
+        }
+        await syncAll(true);
+      } catch (err) {
+        alert(`Erro ao importar para o Supabase: ${err.message}`);
+      }
+      e.target.value = '';
     });
 
     $('saveSbBtn').addEventListener('click', () => {
@@ -492,7 +772,7 @@
         url: $('sbUrl').value.trim(),
         key: $('sbKey').value.trim()
       }));
-      syncFromSupabase(true);
+      syncAll(true);
     });
 
     if (hasAuthCookie()) showApp();
